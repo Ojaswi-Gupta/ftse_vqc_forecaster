@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTSE 100 VQC Forecaster</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📈 Classify Future Market Direction with VQC</h1>
+            <p>A Quantum Machine Learning model for forecasting the next day's direction of the FTSE 100 index.</p>
+        </header>
+
+        <main>
+            <div class="card">
+                <h2>Make a Prediction</h2>
+                <p>Select a date. The model will predict if the market will move <strong>Up</strong> or <strong>Down</strong> on the next trading day.</p>
+                <div class="input-group">
+                    <input type="date" id="date-input" class="date-picker">
+                    <button id="predict-btn" class="predict-button">Predict Direction</button>
+                </div>
+                <div id="result-container" class="result-container">
+                    </div>
+            </div>
+
+            <div class="card">
+                <h2>Live FTSE 100 Index</h2>
+                <div class="chart-widget-container">
+                    <div class="tradingview-widget-container" style="height:100%;width:100%">
+                      <div id="tradingview_chart" style="height:calc(100% - 32px);width:100%"></div>
+                      <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+                      <script type="text/javascript">
+                      new TradingView.widget(
+                      {
+                      "autosize": true,
+                      "symbol": "FTSE:FSI",
+                      "interval": "D",
+                      "timezone": "Etc/UTC",
+                      "theme": "light",
+                      "style": "1",
+                      "locale": "en",
+                      "enable_publishing": false,
+                      "allow_symbol_change": true,
+                      "container_id": "tradingview_chart"
+                    }
+                      );
+                      </script>
+                    </div>
+                    </div>
+            </div>
+            <div class="card">
+                <h2>Model Performance</h2>
+                <p>This confusion matrix shows the performance of the trained VQC on the test dataset.</p>
+                <img src="data:image/png;base64,{{ confusion_matrix }}" alt="Confusion Matrix" class="matrix-img">
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by Qiskit and Flask. For educational purposes only.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('predict-btn').addEventListener('click', async () => {
+            const dateInput = document.getElementById('date-input').value;
+            const resultContainer = document.getElementById('result-container');
+
+            if (!dateInput) {
+                resultContainer.innerHTML = `<p class="error">Please select a date.</p>`;
+                return;
+            }
+
+            resultContainer.innerHTML = `<p class="loading">Quantum circuits are spinning... Predicting...</p>`;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ date: dateInput })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const directionClass = data.prediction === 'Up' ? 'up' : 'down';
+                    resultContainer.innerHTML = `
+                        <p>Prediction for the day after <strong>${dateInput}</strong>:</p>
+                        <p class="prediction ${directionClass}">${data.prediction}</p>
+                    `;
+                } else {
+                    resultContainer.innerHTML = `<p class="error">Error: ${data.error}</p>`;
+                }
+            } catch (error) {
+                console.error('Fetch Error:', error);
+                resultContainer.innerHTML = `<p class="error">An unexpected error occurred. Is the server running?</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
